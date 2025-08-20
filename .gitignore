@@ -1,0 +1,13 @@
+// .gitignore for zig projects
+
+
+// Vscode workspace
+*.code-workspace
+
+// Build output
+.zig-cache
+zig-out
+
+
+// Doxygen
+doxygen
