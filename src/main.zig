@@ -19,6 +19,9 @@ fn getColor(hex: i32) rl.Color {
     return color;
 }
 
+// Additions while converting from c->zig
+const NULLSTRING = ""; // can't pass null for non-optional pointers, so use this whenever that was done
+
 //------------------------------------------------------------------------------------
 // Program main entry point
 //------------------------------------------------------------------------------------
@@ -43,16 +46,16 @@ pub fn main() !void {
     var dropDownBox001Active: u32 = 0;
     var dropDown001EditMode: bool = false;
 
-    var spinner001Value: u32 = 0;
+    var spinner001Value: i32 = 0;
     var spinnerEditMode: bool = false;
 
-    var valueBox002Value: u32 = 0;
+    var valueBox002Value: i32 = 0;
     var valueBoxEditMode: bool = false;
 
-    var textBoxText: [64:0]u8 = "Text box";
+    var textBoxText: [64]u8 = [_]u8{"Text box"};
     var textBoxEditMode: bool = false;
 
-    var textBoxMultiText: [1024:0]u8 =
+    const textBoxMultiText =
         \\Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
         \\
         \\Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
@@ -91,7 +94,7 @@ pub fn main() !void {
     var toggleGroupActive: u32 = 0;
     var toggleSliderActive: u32 = 0;
 
-    var viewScroll: rl.Vector2 = .{ 0, 0 };
+    var viewScroll: rl.Vector2 = .{ .x = 0, .y = 0 };
 
     //----------------------------------------------------------------------------------
 
@@ -103,8 +106,8 @@ pub fn main() !void {
     var exitWindow: bool = false;
     var showMessageBox: bool = false;
 
-    var textInput: [256:0]u8 = u8{0} ** 256;
-    var textInputFileName: [256:0]u8 = u8{0} ** 256;
+    var textInput: [256:0]u8 = [_:0]u8{0} ** 256;
+    const textInputFileName: [256:0]u8 = [_:0]u8{0} ** 256; // Compiler thinks this should be const ?!?
     var showTextInputBox: bool = false;
 
     var alpha: f32 = 1.0;
@@ -130,13 +133,14 @@ pub fn main() !void {
         if (rl.isKeyDown(.left_control) and rl.isKeyPressed(.s))
             showTextInputBox = true;
 
-        if (rl.isFileDropped()) {
-            const droppedFiles = rl.loadDroppedFiles();
-            defer rl.unloadDroppedFiles(droppedFiles);
+        // TODO: Fix
+        // if (rl.isFileDropped()) {
+        //     const droppedFiles = rl.loadDroppedFiles();
+        //     defer rl.unloadDroppedFiles(droppedFiles);
 
-            if ((droppedFiles.count > 0) and (rl.isFileExtension(droppedFiles.paths[0], ".rgs")))
-                rg.loadStyle(droppedFiles.paths[0]);
-        }
+        //     if ((droppedFiles.count > 0) and (rl.isFileExtension(droppedFiles.paths[0], ".rgs")))
+        //         rg.loadStyle(droppedFiles.paths[0]);
+        // }
 
         //alpha -= 0.002;
         if (alpha < 0) alpha = 0;
@@ -174,7 +178,7 @@ pub fn main() !void {
             //     default: break;
             // }
 
-            rg.setStyle(.label, .text_alignment, .text_align_left);
+            rg.setStyle(.label, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.left));
 
             prevVisualStyleActive = visualStyleActive;
         }
@@ -186,7 +190,7 @@ pub fn main() !void {
             rl.beginDrawing();
             defer rl.endDrawing();
 
-            rl.clearBackground(getColor(rg.getStyle(.default, .background_color)));
+            rl.clearBackground(getColor(rg.getStyle(.default, .{ .default = .background_color })));
 
             // raygui: controls drawing
             //----------------------------------------------------------------------------------
@@ -195,40 +199,40 @@ pub fn main() !void {
 
             // First GUI column
             //rg.GuiSetStyle(CHECKBOX, TEXT_ALIGNMENT, TEXT_ALIGN_LEFT);        // <- commented out in original c code
-            rg.checkBox(.{ 25, 108, 15, 15 }, "FORCE CHECK!", &forceSquaredChecked);
+            _ = rg.checkBox(.init(25, 108, 15, 15), "FORCE CHECK!", &forceSquaredChecked);
 
-            rg.setStyle(.textBox, .text_alignment, .TEXT_ALIGN_CENTER);
+            rg.setStyle(.textbox, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.center));
             // rg.setStyle(.valueBox, .text_alignment, .TEXT_ALIGN_LEFT);       // <- commented out in original c code
 
-            if (rg.spinner(.{ 25, 135, 125, 30 }, null, &spinner001Value, 0, 100, spinnerEditMode))
+            if (0 != rg.spinner(.init(25, 135, 125, 30), NULLSTRING, &spinner001Value, 0, 100, spinnerEditMode))
                 spinnerEditMode = !spinnerEditMode;
-            if (rg.valueBox(.{ 25, 175, 125, 30 }, null, &valueBox002Value, 0, 100, valueBoxEditMode))
+            if (0 != rg.valueBox(.init(25, 175, 125, 30), NULLSTRING, &valueBox002Value, 0, 100, valueBoxEditMode))
                 valueBoxEditMode = !valueBoxEditMode;
-            rg.setStyle(.textBox, .text_alignment, .TEXT_ALIGN_LEFT);
-            if (rg.textBox(.{ 25, 215, 125, 30 }, textBoxText, 64, textBoxEditMode))
+            rg.setStyle(.textbox, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.left));
+            if (0 != rg.textBox(.init(25, 215, 125, 30), textBoxText, 64, textBoxEditMode))
                 textBoxEditMode = !textBoxEditMode;
 
             rg.setStyle(.button, .text_alignment, .TEXT_ALIGN_CENTER);
 
-            if (rg.button(.{ 25, 255, 125, 30 }, rg.iconText(.file_save, "Save file")))
+            if (rg.button(.init(25, 255, 125, 30), rg.iconText(.file_save, "Save file")))
                 showTextInputBox = true;
 
-            rg.groupBox(.{ 25, 310, 125, 150 }, "STATES");
+            rg.groupBox(.init(25, 310, 125, 150), "STATES");
             //GuiLock();    // <- commented out in original c code
             rg.setState(.normal);
-            rg.button(.{ 30, 320, 115, 30 }, "NORMAL");
+            rg.button(.init(30, 320, 115, 30), "NORMAL");
             rg.setState(.focused);
-            rg.button(.{ 30, 355, 115, 30 }, "FOCUSED");
+            rg.button(.init(30, 355, 115, 30), "FOCUSED");
             rg.setState(.pressed);
-            rg.button(.{ 30, 390, 115, 30 }, "#15#PRESSED");
+            rg.button(.init(30, 390, 115, 30), "#15#PRESSED");
             rg.setState(.disabled);
-            rg.button(.{ 30, 425, 115, 30 }, "DISABLED");
+            rg.button(.init(30, 425, 115, 30), "DISABLED");
 
             rg.setState(.normal);
             //GuiUnlock();  // <- commented out in original c code
 
             rg.comboBox(
-                .{ 25, 480, 125, 30 },
+                .init(25, 480, 125, 30),
                 "default;Jungle;Lavanda;Dark;Bluish;Cyber;Terminal;Candy;Cherry;Ashes;Enefete;Sunny;Amber",
                 &visualStyleActive,
             );
@@ -267,27 +271,27 @@ pub fn main() !void {
 
             // Third GUI column
             rg.panel(.{ 320, 25, 225, 140 }, "Panel info");
-            rg.colorPicker(.{ 320, 185, 196, 192 }, null, &colorPickerValue);
+            rg.colorPicker(.{ 320, 185, 196, 192 }, NULLSTRING, &colorPickerValue);
 
             //rg.disable();     // <- commented out in original c code
             rg.slider(.{ 365, 400, 165, 20 }, "TEST", rl.textFormat("%2.2f", .{sliderValue}), &sliderValue, -50, 100);
-            rg.sliderBar(.{ 320, 430, 200, 20 }, null, rl.textFormat("%i", .{sliderBarValue}), &sliderBarValue, 0, 100);
+            rg.sliderBar(.{ 320, 430, 200, 20 }, NULLSTRING, rl.textFormat("%i", .{sliderBarValue}), &sliderBarValue, 0, 100);
 
-            rg.progressBar(.{ 320, 460, 200, 20 }, null, rl.textFormat("%i%%", .{progressValue * 100}), &progressValue, 0.0, 1.0);
+            rg.progressBar(.{ 320, 460, 200, 20 }, NULLSTRING, rl.textFormat("%i%%", .{progressValue * 100}), &progressValue, 0.0, 1.0);
             rg.enable();
 
             // NOTE: View rectangle could be used to perform some scissor test
             var view: rl.Rectangle = 0; // TODO: Can this be undefined instead?
-            rg.scrollPanel(.{ 560, 25, 102, 354 }, null, .{ 560, 25, 300, 1200 }, &viewScroll, &view);
+            rg.scrollPanel(.{ 560, 25, 102, 354 }, NULLSTRING, .{ 560, 25, 300, 1200 }, &viewScroll, &view);
 
             var mouseCell: rl.Vector2 = 0; // TODO: Can this be undefined instead?
-            rg.grid(.{ 560, (25 + 180 + 195), 100, 120 }, null, 20, 3, &mouseCell);
+            rg.grid(.{ 560, (25 + 180 + 195), 100, 120 }, NULLSTRING, 20, 3, &mouseCell);
 
-            rg.colorBarAlpha(.{ 320, 490, 200, 30 }, null, &alphaValue);
+            rg.colorBarAlpha(.{ 320, 490, 200, 30 }, NULLSTRING, &alphaValue);
 
             rg.setStyle(.default, .text_alignment_vertical, .TEXT_ALIGN_TOP); // WARNING: Word-wrap does not work as expected in case of no-top alignment
             rg.setStyle(.default, .text_wrap_mode, .TEXT_WRAP_WORD); // WARNING: If wrap mode enabled, text editing is not supported
-            if (rg.textBox(.{ 678, 25, 258, 492 }, .textBoxMultiText, 1024, textBoxMultiEditMode)) {
+            if (rg.textBox(.{ 678, 25, 258, 492 }, textBoxMultiText, 1024, textBoxMultiEditMode)) {
                 textBoxMultiEditMode = !textBoxMultiEditMode;
             }
             rg.setStyle(.default, .text_wrap_mode, .TEXT_WRAP_NONE);
