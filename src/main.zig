@@ -4,6 +4,7 @@
 const std = @import("std");
 const rl = @import("raylib");
 const rg = @import("raygui");
+const rg_ext = @import("raygui_extension.zig");
 
 /// `rl.getColor` only accepts a `u32`. Performing `@intCast` on the return value
 /// of `rg.getStyle` invokes checked undefined behavior from Zig when passed to
@@ -40,10 +41,10 @@ pub fn main() !void {
     // GUI controls initialization
     //----------------------------------------------------------------------------------
 
-    var dropdownBox000Active: u32 = 0;
+    var dropdownBox000Active: i32 = 0;
     var dropDown000EditMode: bool = false;
 
-    var dropDownBox001Active: u32 = 0;
+    var dropDownBox001Active: i32 = 0;
     var dropDown001EditMode: bool = false;
 
     var spinner001Value: i32 = 0;
@@ -52,10 +53,13 @@ pub fn main() !void {
     var valueBox002Value: i32 = 0;
     var valueBoxEditMode: bool = false;
 
-    var textBoxText: [64]u8 = [_]u8{"Text box"};
+    var textBoxText: [8:0]u8 = undefined;
+    @memcpy(&textBoxText, "Text Box");
     var textBoxEditMode: bool = false;
 
-    const textBoxMultiText =
+    var textBoxMultiText: [551:0]u8 = undefined;
+    @memcpy(
+        &textBoxMultiText,
         \\Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
         \\
         \\Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
@@ -63,19 +67,20 @@ pub fn main() !void {
         \\Thisisastringlongerthanexpectedwithoutspacestotestcharbreaksforthosecases,checkingifworkingasexpected.
         \\
         \\Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-    ;
+        ,
+    );
     var textBoxMultiEditMode: bool = false;
 
-    var listViewScrollIndex: u32 = 0;
+    var listViewScrollIndex: i32 = 0;
     var listViewActive: i32 = -1;
 
-    var listViewExScrollIndex: u32 = 0;
-    var listViewExActive: u32 = 2;
+    var listViewExScrollIndex: i32 = 0;
+    var listViewExActive: i32 = 2;
     var listViewExFocus: i32 = -1;
 
     // TODO: Convert this to zig
     //const char *listViewExList[8] = { "This", "is", "a", "list view", "with", "disable", "elements", "amazing!" };
-    const listViewExList = [_][]const u8{ "This", "is", "a", "list view", "with", "disable", "elements", "amazing!" };
+    var listViewExList = [_][*:0]const u8{ "This", "is", "a", "list view", "with", "disable", "elements", "amazing!" };
 
     var colorPickerValue: rl.Color = .red;
 
@@ -87,14 +92,14 @@ pub fn main() !void {
 
     var alphaValue: f32 = 0.5;
 
-    // var comboBoxActive: u32 = 1;
-    var visualStyleActive: u32 = 1;
-    var prevVisualStyleActive: u32 = 0;
+    // var comboBoxActive: i32 = 1;
+    var visualStyleActive: i32 = 1;
+    var prevVisualStyleActive: i32 = 0;
 
-    var toggleGroupActive: u32 = 0;
-    var toggleSliderActive: u32 = 0;
+    var toggleGroupActive: i32 = 0;
+    var toggleSliderActive: i32 = 0;
 
-    var viewScroll: rl.Vector2 = .{ .x = 0, .y = 0 };
+    var viewScroll: rl.Vector2 = .init(0, 0);
 
     //----------------------------------------------------------------------------------
 
@@ -107,7 +112,7 @@ pub fn main() !void {
     var showMessageBox: bool = false;
 
     var textInput: [256:0]u8 = [_:0]u8{0} ** 256;
-    const textInputFileName: [256:0]u8 = [_:0]u8{0} ** 256; // Compiler thinks this should be const ?!?
+    // const textInputFileName: [256:0]u8 = [_:0]u8{0} ** 256; // Compiler thinks this should be const ?!?
     var showTextInputBox: bool = false;
 
     var alpha: f32 = 1.0;
@@ -202,36 +207,36 @@ pub fn main() !void {
             _ = rg.checkBox(.init(25, 108, 15, 15), "FORCE CHECK!", &forceSquaredChecked);
 
             rg.setStyle(.textbox, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.center));
-            // rg.setStyle(.valueBox, .text_alignment, .TEXT_ALIGN_LEFT);       // <- commented out in original c code
+            // rg.setStyle(.valueBox, .text_alignment, @intFromEnum(rg.TextAlignment.left));       // <- commented out in original c code
 
             if (0 != rg.spinner(.init(25, 135, 125, 30), NULLSTRING, &spinner001Value, 0, 100, spinnerEditMode))
                 spinnerEditMode = !spinnerEditMode;
             if (0 != rg.valueBox(.init(25, 175, 125, 30), NULLSTRING, &valueBox002Value, 0, 100, valueBoxEditMode))
                 valueBoxEditMode = !valueBoxEditMode;
             rg.setStyle(.textbox, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.left));
-            if (0 != rg.textBox(.init(25, 215, 125, 30), textBoxText, 64, textBoxEditMode))
+            if (rg.textBox(.init(25, 215, 125, 30), &textBoxText, 64, textBoxEditMode))
                 textBoxEditMode = !textBoxEditMode;
 
-            rg.setStyle(.button, .text_alignment, .TEXT_ALIGN_CENTER);
+            rg.setStyle(.button, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.center));
 
-            if (rg.button(.init(25, 255, 125, 30), rg.iconText(.file_save, "Save file")))
+            if (rg.button(.init(25, 255, 125, 30), rg.iconText(@intFromEnum(rg.IconName.file_save), "Save file")))
                 showTextInputBox = true;
 
-            rg.groupBox(.init(25, 310, 125, 150), "STATES");
+            _ = rg.groupBox(.init(25, 310, 125, 150), "STATES");
             //GuiLock();    // <- commented out in original c code
-            rg.setState(.normal);
-            rg.button(.init(30, 320, 115, 30), "NORMAL");
-            rg.setState(.focused);
-            rg.button(.init(30, 355, 115, 30), "FOCUSED");
-            rg.setState(.pressed);
-            rg.button(.init(30, 390, 115, 30), "#15#PRESSED");
-            rg.setState(.disabled);
-            rg.button(.init(30, 425, 115, 30), "DISABLED");
+            rg.setState(@intFromEnum(rg.State.normal));
+            _ = rg.button(.init(30, 320, 115, 30), "NORMAL");
+            rg.setState(@intFromEnum(rg.State.focused));
+            _ = rg.button(.init(30, 355, 115, 30), "FOCUSED");
+            rg.setState(@intFromEnum(rg.State.pressed));
+            _ = rg.button(.init(30, 390, 115, 30), "#15#PRESSED");
+            rg.setState(@intFromEnum(rg.State.disabled));
+            _ = rg.button(.init(30, 425, 115, 30), "DISABLED");
 
-            rg.setState(.normal);
+            rg.setState(@intFromEnum(rg.State.normal));
             //GuiUnlock();  // <- commented out in original c code
 
-            rg.comboBox(
+            _ = rg.comboBox(
                 .init(25, 480, 125, 30),
                 "default;Jungle;Lavanda;Dark;Bluish;Cyber;Terminal;Candy;Cherry;Ashes;Enefete;Sunny;Amber",
                 &visualStyleActive,
@@ -239,67 +244,67 @@ pub fn main() !void {
 
             // NOTE: GuiDropdownBox must draw after any other control that can be covered on unfolding
             rg.unlock();
-            rg.setStyle(.dropdownbox, .text_padding, 4);
-            rg.setStyle(.dropdownbox, .text_alignment, .TEXT_ALIGN_LEFT);
-            if (rg.dropdownBox(
-                .{ 25, 65, 125, 30 },
+            rg.setStyle(.dropdownbox, .{ .control = .text_alignment }, 4);
+            rg.setStyle(.dropdownbox, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.left));
+            if (0 != rg.dropdownBox(
+                .init(25, 65, 125, 30),
                 "#01#ONE;#02#TWO;#03#THREE;#04#FOUR",
                 &dropDownBox001Active,
                 dropDown001EditMode,
             )) {
                 dropDown001EditMode = !dropDown001EditMode;
             }
-            rg.setStyle(.dropdownbox, .text_alignment, .TEXT_ALIGN_LEFT);
-            rg.setStyle(.dropdownbox, .text_padding, 0);
+            rg.setStyle(.dropdownbox, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.left));
+            rg.setStyle(.dropdownbox, .{ .control = .text_alignment }, 0);
 
-            if (rg.dropdownBox(.{ 25, 25, 125, 30 }, "ONE;TWO;THREE", &dropdownBox000Active, dropDown000EditMode)) {
+            if (0 != rg.dropdownBox(.init(25, 25, 125, 30), "ONE;TWO;THREE", &dropdownBox000Active, dropDown000EditMode)) {
                 dropDown000EditMode = !dropDown000EditMode;
             }
 
             // Second GUI column
             //GuiSetStyle(LISTVIEW, LIST_ITEMS_BORDER_NORMAL, 1);   // <- commented out in original c code
-            rg.listView(.{ 165, 25, 140, 124 }, "Charmander;Bulbasaur;#18#Squirtel;Pikachu;Eevee;Pidgey", &listViewScrollIndex, &listViewActive);
-            rg.listViewEx(.{ 165, 162, 140, 184 }, listViewExList, 8, &listViewExScrollIndex, &listViewExActive, &listViewExFocus);
-            rg.setStyle(.listview, .list_items_border_normal, 0);
+            _ = rg.listView(.init(165, 25, 140, 124), "Charmander;Bulbasaur;#18#Squirtel;Pikachu;Eevee;Pidgey", &listViewScrollIndex, &listViewActive);
+            _ = rg.listViewEx(.init(165, 162, 140, 184), &listViewExList, &listViewExScrollIndex, &listViewExActive, &listViewExFocus);
+            rg_ext.setStyleListView(.list_items_border_normal, 0);
 
             //GuiToggle((Rectangle){ 165, 400, 140, 25 }, "#1#ONE", &toggleGroupActive);    // <- commented out in original c code
-            rg.toggleGroup(.{ 165, 360, 140, 24 }, "#1#ONE\n#3#TWO\n#8#THREE\n#23#", &toggleGroupActive);
+            _ = rg.toggleGroup(.init(165, 360, 140, 24), "#1#ONE\n#3#TWO\n#8#THREE\n#23#", &toggleGroupActive);
             //GuiDisable();         // <- commented out in original c code
-            rg.setStyle(.slider, .slider_padding, 2);
-            rg.toggleSlider(.{ 165, 480, 140, 30 }, "ON;OFF", &toggleSliderActive);
-            rg.setStyle(.slider, .slider_padding, 0);
+            rg_ext.setStyleSlider(.slider_padding, 2);
+            _ = rg.toggleSlider(.init(165, 480, 140, 30), "ON;OFF", &toggleSliderActive);
+            rg_ext.setStyleSlider(.slider_padding, 0);
 
             // Third GUI column
-            rg.panel(.{ 320, 25, 225, 140 }, "Panel info");
-            rg.colorPicker(.{ 320, 185, 196, 192 }, NULLSTRING, &colorPickerValue);
+            _ = rg.panel(.init(320, 25, 225, 140), "Panel info");
+            _ = rg.colorPicker(.init(320, 185, 196, 192), NULLSTRING, &colorPickerValue);
 
             //rg.disable();     // <- commented out in original c code
-            rg.slider(.{ 365, 400, 165, 20 }, "TEST", rl.textFormat("%2.2f", .{sliderValue}), &sliderValue, -50, 100);
-            rg.sliderBar(.{ 320, 430, 200, 20 }, NULLSTRING, rl.textFormat("%i", .{sliderBarValue}), &sliderBarValue, 0, 100);
+            _ = rg.slider(.init(365, 400, 165, 20), "TEST", rl.textFormat("%2.2f", .{sliderValue}), &sliderValue, -50, 100);
+            _ = rg.sliderBar(.init(320, 430, 200, 20), NULLSTRING, rl.textFormat("%i", .{sliderBarValue}), &sliderBarValue, 0, 100);
 
-            rg.progressBar(.{ 320, 460, 200, 20 }, NULLSTRING, rl.textFormat("%i%%", .{progressValue * 100}), &progressValue, 0.0, 1.0);
+            _ = rg.progressBar(.init(320, 460, 200, 20), NULLSTRING, rl.textFormat("%i%%", .{progressValue * 100}), &progressValue, 0.0, 1.0);
             rg.enable();
 
             // NOTE: View rectangle could be used to perform some scissor test
-            var view: rl.Rectangle = 0; // TODO: Can this be undefined instead?
-            rg.scrollPanel(.{ 560, 25, 102, 354 }, NULLSTRING, .{ 560, 25, 300, 1200 }, &viewScroll, &view);
+            var view: rl.Rectangle = .init(0, 0, 0, 0); // TODO: Can this be undefined instead?
+            _ = rg.scrollPanel(.init(560, 25, 102, 354), NULLSTRING, .init(560, 25, 300, 1200), &viewScroll, &view);
 
-            var mouseCell: rl.Vector2 = 0; // TODO: Can this be undefined instead?
-            rg.grid(.{ 560, (25 + 180 + 195), 100, 120 }, NULLSTRING, 20, 3, &mouseCell);
+            var mouseCell: rl.Vector2 = .init(0, 0); // TODO: Can this be undefined instead?
+            _ = rg.grid(.init(560, (25 + 180 + 195), 100, 120), NULLSTRING, 20, 3, &mouseCell);
 
-            rg.colorBarAlpha(.{ 320, 490, 200, 30 }, NULLSTRING, &alphaValue);
+            _ = rg.colorBarAlpha(.init(320, 490, 200, 30), NULLSTRING, &alphaValue);
 
-            rg.setStyle(.default, .text_alignment_vertical, .TEXT_ALIGN_TOP); // WARNING: Word-wrap does not work as expected in case of no-top alignment
-            rg.setStyle(.default, .text_wrap_mode, .TEXT_WRAP_WORD); // WARNING: If wrap mode enabled, text editing is not supported
-            if (rg.textBox(.{ 678, 25, 258, 492 }, textBoxMultiText, 1024, textBoxMultiEditMode)) {
+            rg.setStyle(.default, .{ .default = .text_alignment_vertical }, @intFromEnum(rg.TextAlignmentVertical.top)); // WARNING: Word-wrap does not work as expected in case of no-top alignment
+            rg.setStyle(.default, .{ .default = .text_wrap_mode }, @intFromEnum(rg.TextWrapMode.word)); // WARNING: If wrap mode enabled, text editing is not supported
+            if (rg.textBox(.init(678, 25, 258, 492), &textBoxMultiText, textBoxMultiText.len, textBoxMultiEditMode)) {
                 textBoxMultiEditMode = !textBoxMultiEditMode;
             }
-            rg.setStyle(.default, .text_wrap_mode, .TEXT_WRAP_NONE);
-            rg.setStyle(.default, .text_alignment_vertical, .TEXT_ALIGN_MIDDLE);
+            rg.setStyle(.default, .{ .default = .text_wrap_mode }, @intFromEnum(rg.TextWrapMode.none));
+            rg.setStyle(.default, .{ .default = .text_alignment_vertical }, @intFromEnum(rg.TextAlignmentVertical.middle));
 
-            rg.setStyle(.default, .text_alignment, .TEXT_ALIGN_LEFT);
-            rg.statusBar(.{ 0, (rl.getScreenHeight() - 20), rl.getScreenWidth(), 20 }, "This is a status bar");
-            rg.setStyle(.default, .text_alignment, .TEXT_ALIGN_CENTER);
+            rg.setStyle(.default, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.left));
+            _ = rg.statusBar(.init(0, @floatFromInt(rl.getScreenHeight() - 20), @floatFromInt(rl.getScreenWidth()), 20), "This is a status bar");
+            rg.setStyle(.default, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.center));
             //rg.setStyle(.statusbar, .text_indentation, 20);   // <- commented out in original c code
 
             if (showMessageBox) {
@@ -307,11 +312,11 @@ pub fn main() !void {
 
                 const w: f32 = 250;
                 const h: f32 = 100;
-                const x: f32 = (rl.getScreenWidth() - w) / 2;
-                const y: f32 = (rl.getScreenHeight() - h) / 2;
+                const x: f32 = (@as(f32, @floatFromInt(rl.getScreenWidth())) - w) / 2;
+                const y: f32 = (@as(f32, @floatFromInt(rl.getScreenHeight())) - h) / 2;
                 const result = rg.messageBox(
-                    .{ x, y, w, h },
-                    rg.iconText(.exit, "Close Window"),
+                    .init(x, y, w, h),
+                    rg.iconText(@intFromEnum(rg.IconName.exit), "Close Window"),
                     "Do you really want to exit?",
                     "Yes;No",
                 );
@@ -328,20 +333,25 @@ pub fn main() !void {
 
                 const w: f32 = 240;
                 const h: f32 = 140;
-                const x: f32 = (rl.getScreenWidth() - w) / 2;
-                const y: f32 = (rl.getScreenHeight() - h) / 2;
-                const result = rg.messageBox(
-                    .{ x, y, w, h },
-                    rg.iconText(.exit, "Close Window"),
-                    "Do you really want to exit?",
-                    "Yes;No",
+                const x: f32 = (@as(f32, @floatFromInt(rl.getScreenWidth())) - w) / 2;
+                const y: f32 = (@as(f32, @floatFromInt(rl.getScreenHeight())) - h) / 2;
+                const result = rg.textInputBox(
+                    .init(x, y, w, h),
+                    rg.iconText(@intFromEnum(rg.IconName.file_save), "Save file as..."),
+                    "Introduce output file name:",
+                    "Ok;Cancel",
+                    &textInput,
+                    (textInput.len - 1),
+                    null,
                 );
 
                 if (result == 1) {
                     // TODO: Validate textInput value and save
 
-                    rl.textCopy(textInputFileName, textInput);
+                    // TODO: Fix tshis code VVV
+                    // rl.textCopy(textInputFileName, textInput);
                 }
+
                 if ((result == 0) or (result == 1) or (result == 2)) {
                     showTextInputBox = false;
                     //rl.textCopy(textInput, "\0");
