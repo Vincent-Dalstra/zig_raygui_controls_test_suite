@@ -328,6 +328,10 @@ pub fn main() !void {
                 }
             }
 
+            // So when I was testing this, I found that the ext input box could not be edited. After some time spent trying to debug it,
+            // I went and compiled the original c prject to check what it was doing (which I really should have done to begin with...)
+            // Turns out it had the same behaviour. So yeah, not a bug with the zig conversion I guess.
+            // Would be nice to fix it.
             if (showTextInputBox) {
                 rl.drawRectangle(0, 0, rl.getScreenWidth(), rl.getScreenHeight(), rl.fade(.ray_white, 0.8));
 
