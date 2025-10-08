@@ -1,5 +1,16 @@
+//! # raylib-zig [gui] example - controls_test_suite
 //!
+//! Example originally created with:
+//!     raylib-zig  5.5-dev
+//!     zig         0.15.0-dev.643+dc6ffc28b
 //!
+//! Zig port of the original written by raysan
+//! https://github.com/raysan5/raygui/tree/master/examples/controls_test_suite
+//!
+//! LICENSE: zlib/libpng
+//!
+//! Copyright (c) 2016-2024 Ramon Santamaria (@raysan5)
+//! Copyright (c) 2025 Vincent Dalstra
 
 const std = @import("std");
 const rl = @import("raylib");
@@ -20,8 +31,8 @@ fn getColor(hex: i32) rl.Color {
     return color;
 }
 
-// Additions while converting from c->zig
-const NULLSTRING = ""; // can't pass null for non-optional pointers, so use this whenever that was done
+// We can't pass null for non-optional pointers, so use this whenever that was done in the original code
+const NULLSTRING = "";
 
 //------------------------------------------------------------------------------------
 // Program main entry point
@@ -93,7 +104,7 @@ pub fn main() !void {
     var alphaValue: f32 = 0.5;
 
     // var comboBoxActive: i32 = 1;
-    var visualStyleActive: i32 = 1;
+    var visualStyleActive: i32 = 0;
     var prevVisualStyleActive: i32 = 0;
 
     var toggleGroupActive: i32 = 0;
