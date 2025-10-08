@@ -149,14 +149,16 @@ pub fn main() !void {
         if (rl.isKeyDown(.left_control) and rl.isKeyPressed(.s))
             showTextInputBox = true;
 
-        // TODO: Fix
-        // if (rl.isFileDropped()) {
-        //     const droppedFiles = rl.loadDroppedFiles();
-        //     defer rl.unloadDroppedFiles(droppedFiles);
+        if (rl.isFileDropped()) {
+            const droppedFiles = rl.loadDroppedFiles();
+            defer rl.unloadDroppedFiles(droppedFiles);
 
-        //     if ((droppedFiles.count > 0) and (rl.isFileExtension(droppedFiles.paths[0], ".rgs")))
-        //         rg.loadStyle(droppedFiles.paths[0]);
-        // }
+            // Convert null-terminated [*c] into something we can use
+            const droppedFile: [:0]u8 = std.mem.span(droppedFiles.paths[0]);
+
+            if ((droppedFiles.count > 0) and (rl.isFileExtension(droppedFile, ".rgs")))
+                rg.loadStyle(droppedFile);
+        }
 
         //alpha -= 0.002;
         if (alpha < 0) alpha = 0;
