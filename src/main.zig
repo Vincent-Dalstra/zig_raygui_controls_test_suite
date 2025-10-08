@@ -338,6 +338,11 @@ pub fn main() !void {
             if (showTextInputBox) {
                 rg.unlock();
 
+                // Temporary fix until raygui.h receives fix: https://github.com/raysan5/raygui/pull/510
+                const prevTextBoxAlignment = rg.getStyle(.textbox, .{ .control = .text_alignment });
+                rg.setStyle(.textbox, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.left));
+                defer rg.setStyle(.textbox, .{ .control = .text_alignment }, prevTextBoxAlignment);
+
                 rl.drawRectangle(0, 0, rl.getScreenWidth(), rl.getScreenHeight(), rl.fade(.ray_white, 0.8));
 
                 const w: f32 = 240;
