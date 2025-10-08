@@ -201,6 +201,7 @@ pub fn main() !void {
             //----------------------------------------------------------------------------------
             // Check all possible events that require GuiLock
             if (dropDown000EditMode or dropDown001EditMode) rg.lock();
+            if (showTextInputBox) rg.lock();
 
             // First GUI column
             //rg.GuiSetStyle(CHECKBOX, TEXT_ALIGNMENT, TEXT_ALIGN_LEFT);        // <- commented out in original c code
@@ -243,7 +244,9 @@ pub fn main() !void {
             );
 
             // NOTE: GuiDropdownBox must draw after any other control that can be covered on unfolding
-            rg.unlock();
+            if (dropDown000EditMode or dropDown001EditMode) rg.unlock();
+            if (showTextInputBox) rg.lock(); // Stay locked
+
             rg.setStyle(.dropdownbox, .{ .control = .text_alignment }, 4);
             rg.setStyle(.dropdownbox, .{ .control = .text_alignment }, @intFromEnum(rg.TextAlignment.left));
             if (0 != rg.dropdownBox(
@@ -333,6 +336,8 @@ pub fn main() !void {
             // Turns out it had the same behaviour. So yeah, not a bug with the zig conversion I guess.
             // Would be nice to fix it.
             if (showTextInputBox) {
+                rg.unlock();
+
                 rl.drawRectangle(0, 0, rl.getScreenWidth(), rl.getScreenHeight(), rl.fade(.ray_white, 0.8));
 
                 const w: f32 = 240;
@@ -363,6 +368,8 @@ pub fn main() !void {
                 }
             }
             //----------------------------------------------------------------------------------
+
+            std.debug.assert(!rg.isLocked()); // Did we forgot to unlock something?
         }
     }
 
